@@ -8,6 +8,7 @@ from importlib.metadata import version
 import flask
 
 import octoprint.plugin
+from octoprint.settings import settings
 from octoprint.events import Events
 from octoprint.util import RepeatedTimer, ResettableTimer
 from octoprint.access.permissions import Permissions
@@ -196,11 +197,39 @@ class OctoRelayPlugin(
             self.handle_plugin_event(PRINTING_STOPPED)
         elif hasattr(Events, "CONNECTIONS_AUTOREFRESHED"): # Requires OctoPrint 1.9+
             if event == Events.CONNECTIONS_AUTOREFRESHED:
-                if payload is not None and "ports" in payload and len(payload["ports"]) > 0:
-                    delay = int(self._settings.get(["common", "delay"], merged=True) or 0) # expensive
-                    self._logger.debug(f"AutoConnecting to the printer in {delay}s")
-                    method = self._printer.connect
-                    (method if delay == 0 else ResettableTimer(delay, method).start)()
+                payload = payload or {}
+                # OctoPrint 2.0+ nested payload vs. OctoPrint 1.x flat payload
+                is_op2 = "options" in payload
+                if is_op2:
+                    ports = payload.get("options", {}).get("serial", {}).get("port", [])
+                else:
+                    ports = payload.get("ports", [])
+
+                s = settings()
+                port = s.get(["serial", "port"]) or "AUTO"
+                baudrate = int(s.get(["serial", "baudrate"]) or 0)
+
+                # Ignore always-present onboard ports like /dev/ttyS0 unless explicitly configured
+                port_ready = (port in ports) if port != "AUTO" else any("USB" in p or "ACM" in p for p in ports)
+
+                if port_ready:
+                    delay = int(self._settings.get(["common", "delay"], merged=True) or 0)
+                    self._logger.debug(f"AutoConnecting to {port} ({baudrate}) in {delay}s")
+
+                    def do_connect():
+                        if is_op2:
+                            self._printer.connect(
+                                connector="serial",
+                                parameters={"port": port, "baudrate": baudrate}
+                            )
+                        else:
+                            self._printer.connect()
+
+                    if delay == 0:
+                        do_connect()
+                    else:
+                        ResettableTimer(delay, do_connect).start()
+
 
     def handle_plugin_event(self, event, scope = None):
         if scope is None:
