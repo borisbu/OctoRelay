@@ -5,7 +5,7 @@
 
 import unittest
 import sys
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, patch, ANY
 from octoprint.events import Events
 from octoprint.access import ADMIN_GROUP, USER_GROUP
 
@@ -19,6 +19,12 @@ utilMock = Mock(
     ResettableTimer = Mock(return_value=timerMock)
 )
 sys.modules["octoprint.util"] = utilMock
+
+settingsInstanceMock = Mock()
+settingsInstanceMock.get = Mock(return_value=None)
+sys.modules["octoprint.settings"] = Mock(
+    settings=Mock(return_value=settingsInstanceMock)
+)
 
 permissionsMock = Mock()
 sys.modules["octoprint.access.permissions"] = Mock(
@@ -653,26 +659,60 @@ class TestOctoRelayPlugin(unittest.TestCase):
             },
         ]
         if hasattr(Events, "CONNECTIONS_AUTOREFRESHED"): # Requires OctoPrint 1.9+
+            # Legacy OctoPrint 1.x format
             cases.append({
                 "event": Events.CONNECTIONS_AUTOREFRESHED,
                 "payload": {"ports": ["/dev/ttyUSB0"]},
                 "delay": 0,
                 "expectedMethod": self.plugin_instance._printer.connect,
-                "expectedParams": []
+                "expectedParams": [],
+                "expectedKwargs": {}
             })
             cases.append({
                 "event": Events.CONNECTIONS_AUTOREFRESHED,
                 "payload": {"ports": ["/dev/ttyUSB0"]},
                 "delay": 5,
                 "expectedMethod": utilMock.ResettableTimer,
-                "expectedParams": [5, self.plugin_instance._printer.connect]
+                "expectedParams": [5, ANY],
+                "expectedKwargs": {}
             })
+            # OctoPrint 2.0+ nested format
+            cases.append({
+                "event": Events.CONNECTIONS_AUTOREFRESHED,
+                "payload": {"options": {"serial": {"port": ["/dev/ttyUSB0", "/dev/ttyS0"]}}},
+                "delay": 0,
+                "expectedMethod": self.plugin_instance._printer.connect,
+                "expectedParams": [],
+                "expectedKwargs": {
+                    "connector": "serial",
+                    "parameters": {"port": "AUTO", "baudrate":0}
+                }
+            })
+            cases.append({
+                "event": Events.CONNECTIONS_AUTOREFRESHED,
+                "payload": {"options": {"serial": {"port": ["/dev/ttyUSB0", "/dev/ttyS0"]}}},
+                "delay": 5,
+                "expectedMethod": utilMock.ResettableTimer,
+                "expectedParams": [5, ANY],
+                "expectedKwargs": {}
+            })
+        
         for case in cases:
             if "delay" in case:
                 self.plugin_instance._settings.get = Mock(return_value=case["delay"])
             self.plugin_instance.on_event(case["event"], case["payload"])
-            case["expectedMethod"].assert_called_with(*case["expectedParams"])
+            case["expectedMethod"].assert_called_with(*case["expectedParams"], **case.get("expectedKwargs", {}))
 
+        if hasattr(Events, "CONNECTIONS_AUTOREFRESHED"): # Requires OctoPrint 1.9+
+            # Should NOT connect when only onboard /dev/ttyS0 is present
+            self.plugin_instance._printer.connect.reset_mock()
+            self.plugin_instance._settings.get = Mock(return_value=0)
+            self.plugin_instance.on_event(
+                Events.CONNECTIONS_AUTOREFRESHED,
+                {"options": {"serial": {"port": ["/dev/ttyS0"]}}}
+            )
+            self.plugin_instance._printer.connect.assert_not_called()
+    
     def test_on_after_startup(self):
         # Should trigger STARTUP event handler, update UI and start polling
         self.plugin_instance.update_ui = Mock()
