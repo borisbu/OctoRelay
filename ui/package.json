@@ -21,17 +21,17 @@
     "@tsconfig/node22": "^22.0.7",
     "@types/jquery": "^3.5.34",
     "@types/lodash": "^3.10.9",
-    "@types/node": "^26.6.0",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint-plugin-allowed-dependencies": "^3.1.0",
-    "happy-dom": "^21.0.0",
+    "happy-dom": "^21.0.4",
     "less": "^4.9.1",
-    "oxfmt": "0.78.0",
-    "oxlint": "^1.92.0",
-    "tsdown": "0.23.4",
-    "typescript": "7.1.0-beta",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "oxfmt": "0.82.0",
+    "oxlint": "^1.97.0",
+    "tsdown": "0.23.9",
+    "typescript": "7.1.1-rc",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.18.0+sha512.9d7882d5dc82147ecfc4e062aa34834e0ad0296710a1837a1115ae012127d36b7109e321ac1598a1dd0a65597681b1e99917e12ed0d749eae91187943363beb3"
+  "packageManager": "pnpm@12.28.0+sha512.1dbe73bc3b975a92803cb58b5e65e761ac22e60990e6bc5b5d89b73df616eec74aaee5f83290ddd628fec2988fe869fbfb88117f68a2c86c5d125bdab7321369"
 }
