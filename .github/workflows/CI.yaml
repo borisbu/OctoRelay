@@ -116,12 +116,12 @@ jobs:
       - name: Make liblgpio.so
         if: ${{ matrix.python == '3.13' }}
         # see https://github.com/borisbu/OctoRelay/issues/346#issuecomment-2849009685
+        # Vendored from https://abyz.me.uk/lg/lg.zip
+        # sha256: bb31c6031b632911a4cbbd1d47ea326f1249b9f9efe1504eca83d1e0ef0394af
         run: |
-          wget https://abyz.me.uk/lg/lg.zip
-          unzip lg.zip
-          cd lg
-          make
-          sudo make install
+          unzip -q .github/vendor/lg.zip -d "$RUNNER_TEMP"
+          make -C "$RUNNER_TEMP/lg"
+          sudo make -C "$RUNNER_TEMP/lg" install
       - name: Install OctoRelay
         run: pip install -e .
       - name: Prepare testing environment
