@@ -8,7 +8,6 @@ from importlib.metadata import version
 import flask
 
 import octoprint.plugin
-from octoprint.settings import settings
 from octoprint.events import Events
 from octoprint.util import RepeatedTimer, ResettableTimer
 from octoprint.access.permissions import Permissions
@@ -205,9 +204,8 @@ class OctoRelayPlugin(
                 else:
                     ports = payload.get("ports", [])
 
-                s = settings()
-                port = s.get(["serial", "port"]) or "AUTO"
-                baudrate = int(s.get(["serial", "baudrate"]) or 0)
+                port = self._settings.global_get(["serial", "port"]) or "AUTO"
+                baudrate = int(self._settings.global_get(["serial", "baudrate"]) or 0)
 
                 # Ignore always-present onboard ports like /dev/ttyS0 unless explicitly configured
                 port_ready = (port in ports) if port != "AUTO" else any("USB" in p or "ACM" in p for p in ports)
