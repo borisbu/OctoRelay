@@ -722,7 +722,6 @@ class TestOctoRelayPlugin(unittest.TestCase):
                 {"options": {"serial": {"port": ["/dev/ttyS0"]}}}
             )
             self.plugin_instance._printer.connect.assert_not_called()
-    
     def test_on_after_startup(self):
         # Should trigger STARTUP event handler, update UI and start polling
         self.plugin_instance.update_ui = Mock()
