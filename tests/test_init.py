@@ -20,12 +20,6 @@ utilMock = Mock(
 )
 sys.modules["octoprint.util"] = utilMock
 
-settingsInstanceMock = Mock()
-settingsInstanceMock.get = Mock(return_value=None)
-sys.modules["octoprint.settings"] = Mock(
-    settings=Mock(return_value=settingsInstanceMock)
-)
-
 permissionsMock = Mock()
 sys.modules["octoprint.access.permissions"] = Mock(
     Permissions=permissionsMock
@@ -632,6 +626,7 @@ class TestOctoRelayPlugin(unittest.TestCase):
         # Depending on certain event type should call a corresponding method
         self.plugin_instance.update_ui = Mock()
         self.plugin_instance.handle_plugin_event = Mock()
+        self.plugin_instance._settings.global_get = Mock(return_value=None)
         cases = [
             {
                 "event": Events.CLIENT_OPENED,
@@ -696,10 +691,25 @@ class TestOctoRelayPlugin(unittest.TestCase):
                 "expectedParams": [5, ANY],
                 "expectedKwargs": {}
             })
-        
+            cases.append({
+                "event": Events.CONNECTIONS_AUTOREFRESHED,
+                "payload": {"options": {"serial": {"port": ["/dev/ttyUSB0", "/dev/ttyS0"]}}},
+                "delay": 0,
+                "globalSettings": {("serial", "port"): "/dev/ttyUSB0", ("serial", "baudrate"): "115200"},
+                "expectedMethod": self.plugin_instance._printer.connect,
+                "expectedParams": [],
+                "expectedKwargs": {
+                    "connector": "serial",
+                    "parameters": {"port": "/dev/ttyUSB0", "baudrate": 115200}
+                }
+            })
         for case in cases:
             if "delay" in case:
                 self.plugin_instance._settings.get = Mock(return_value=case["delay"])
+            global_cfg = case.get("globalSettings", {})
+            self.plugin_instance._settings.global_get = Mock(
+                side_effect=lambda keys, cfg=global_cfg: cfg.get(tuple(keys))
+            )
             self.plugin_instance.on_event(case["event"], case["payload"])
             case["expectedMethod"].assert_called_with(*case["expectedParams"], **case.get("expectedKwargs", {}))
 
