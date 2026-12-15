@@ -204,8 +204,16 @@ class OctoRelayPlugin(
                 else:
                     ports = payload.get("ports", [])
 
-                port = self._settings.global_get(["serial", "port"]) or "AUTO"
-                baudrate = int(self._settings.global_get(["serial", "baudrate"]) or 0)
+                port = (
+                    self._settings.global_get(["printerConnection", "preferred", "parameters", "port"]) 
+                    or self._settings.global_get(["serial", "port"])
+                    or "AUTO"
+                )
+                baudrate = int(self._settings.global_get(["printerConnection", "preferred", "parameters", "baudrate"]) 
+                               or self._settings.global_get(["serial", "baudrate"])
+                               or 0)
+                
+                self._logger.debug(f"Settings = Port: {port}, Baudrate: {baudrate}")
 
                 # Ignore always-present onboard ports like /dev/ttyS0 unless explicitly configured
                 port_ready = (port in ports) if port != "AUTO" else any("USB" in p or "ACM" in p for p in ports)
@@ -227,7 +235,6 @@ class OctoRelayPlugin(
                         do_connect()
                     else:
                         ResettableTimer(delay, do_connect).start()
-
 
     def handle_plugin_event(self, event, scope = None):
         if scope is None:

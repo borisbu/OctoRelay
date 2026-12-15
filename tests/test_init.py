@@ -695,7 +695,9 @@ class TestOctoRelayPlugin(unittest.TestCase):
                 "event": Events.CONNECTIONS_AUTOREFRESHED,
                 "payload": {"options": {"serial": {"port": ["/dev/ttyUSB0", "/dev/ttyS0"]}}},
                 "delay": 0,
-                "globalSettings": {("serial", "port"): "/dev/ttyUSB0", ("serial", "baudrate"): "115200"},
+                "globalSettings": {
+                    ("printerConnection", "preferred", "parameters", "port"): "/dev/ttyUSB0",
+                    ("printerConnection", "preferred", "parameters", "baudrate"): "115200"},
                 "expectedMethod": self.plugin_instance._printer.connect,
                 "expectedParams": [],
                 "expectedKwargs": {
