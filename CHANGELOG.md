@@ -2,6 +2,12 @@
 
 ## Version 5
 
+### 5.5.1
+
+- Fixed AutoConnect compatibility with OctoPrint 2.0:
+  - The AutoConnect feature didn't work properly after upgrading to OctoPrint 2.0.0;
+  - The issue reported and fixed by [@zuegp](https://github.com/zuegp).
+
 ### 5.5.0
 
 - Supporting OctoPrint 2.0.
