@@ -205,14 +205,13 @@ class OctoRelayPlugin(
                     ports = payload.get("ports", [])
 
                 port = (
-                    self._settings.global_get(["printerConnection", "preferred", "parameters", "port"]) 
+                    self._settings.global_get(["printerConnection", "preferred", "parameters", "port"])
                     or self._settings.global_get(["serial", "port"])
                     or "AUTO"
                 )
-                baudrate = int(self._settings.global_get(["printerConnection", "preferred", "parameters", "baudrate"]) 
+                baudrate = int(self._settings.global_get(["printerConnection", "preferred", "parameters", "baudrate"])
                                or self._settings.global_get(["serial", "baudrate"])
                                or 0)
-                
                 self._logger.debug(f"Settings = Port: {port}, Baudrate: {baudrate}")
 
                 # Ignore always-present onboard ports like /dev/ttyS0 unless explicitly configured
