@@ -120,8 +120,12 @@ jobs:
         # sha256: bb31c6031b632911a4cbbd1d47ea326f1249b9f9efe1504eca83d1e0ef0394af
         run: |
           unzip -q .github/vendor/lg.zip -d "$RUNNER_TEMP"
-          make -C "$RUNNER_TEMP/lg"
-          sudo make -C "$RUNNER_TEMP/lg" install
+          make -C "$RUNNER_TEMP/lg" liblgpio.so
+          sudo install -d /usr/local/include /usr/local/lib
+          sudo install -m 0644 "$RUNNER_TEMP/lg/lgpio.h" /usr/local/include/
+          sudo install -m 0755 "$RUNNER_TEMP/lg/liblgpio.so.1" /usr/local/lib/
+          sudo ln -sf liblgpio.so.1 /usr/local/lib/liblgpio.so
+          sudo ldconfig
       - name: Install OctoRelay
         run: pip install -e .
       - name: Prepare testing environment
